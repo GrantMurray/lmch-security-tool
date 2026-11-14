@@ -132,15 +132,16 @@ const Packet = (() => {
   //   idle():   resolves true once the tool's PDF is up to date
   //   current(): { id, type, label, summary, file } of the document as it is
   //   onAdded(), onPhotos(): called after adding the document / photos
+  //   onPhotosCleared(): called when the document's last photo is removed
   //   next:     what to say after adding, e.g. "Tap New citation for the next one."
   // The tool calls edited() when the document changes (it then needs adding
   // again) and built(id) after each PDF build.
-  function controls({ prefix, status, idle, current, onAdded, onPhotos, next }) {
+  function controls({ prefix, status, idle, current, onAdded, onPhotos, onPhotosCleared, next }) {
     const el = (name) => document.getElementById(`${prefix}-${name}`);
     const btn = el("packet-btn"), box = el("photos-box"), thumbs = el("photos");
     const photoBtn = el("photo-btn"), input = el("photo-input"), hint = el("photo-hint");
     const idleHint = hint.textContent;
-    let id = null, inPacket = false, photosFor = null;
+    let id = null, inPacket = false, photosFor = null, photoCount = 0;
 
     async function show() {
       // Hidden until the tool has made its first PDF (or with no packet).
@@ -151,12 +152,16 @@ const Packet = (() => {
       const stored = items.some((i) => i.id === id);
       btn.textContent = stored ? (inPacket ? "✓ In shift report" : "Update in shift report") : "Add to shift report";
       btn.classList.toggle("secondary", stored && inPacket);
+      const own = items.filter((p) => isPhoto(p) && p.doc === id);
       if (photosFor !== id) {
         photosFor = id;
         hint.className = "hint";
         hint.textContent = idleHint;
+      } else if (photoCount && !own.length) {
+        onPhotosCleared?.();
       }
-      renderThumbs(thumbs, items.filter((p) => isPhoto(p) && p.doc === id));
+      photoCount = own.length;
+      renderThumbs(thumbs, own);
     }
 
     async function addDoc() {

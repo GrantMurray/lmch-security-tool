@@ -82,9 +82,9 @@ async function onUnlockSubmit(e) {
   }
 }
 
-function lockApp() {
+async function lockApp() {
   if (!confirm("Lock the app? The access code will need to be entered again on this device.")) return;
-  Vault.lock();
+  await Vault.lock();
   location.reload();
 }
 
