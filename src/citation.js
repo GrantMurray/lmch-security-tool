@@ -525,6 +525,7 @@ const Citation = (() => {
     autoVehicleLocation = "";
     setAsideAmount = "";
     otherDescription = "";
+    picturesBefore = null;
     store.del(STORE.draft);
     applyDefaults();
     onLocationTyped();
@@ -603,6 +604,9 @@ const Citation = (() => {
 
   function packetDoc() {
     const v = lastValues;
+    // The number is the citation's id in the packet: without one, every
+    // unnumbered citation would replace the last.
+    if (!v["Citation Number"]) throw new Error("enter a citation number first");
     return {
       id: lastNumber, type: "citation", label: `Citation ${lastNumber}`, file: lastFile,
       summary: [`Citation #${lastNumber}`, locationText(), v["Item Number"] || v["Name"]].filter(Boolean).join(" · "),
@@ -610,9 +614,22 @@ const Citation = (() => {
   }
 
   // Photos of the violation mean "Pictures attached: Yes" on the citation.
+  // Removing them all puts back whatever was chosen before.
+  let picturesBefore = null;
+
   function picturesAdded() {
     const pictures = form.elements.namedItem("Pictures Attached");
-    if (pictures.value !== "Yes") { pictures.value = "Yes"; changed(); }
+    if (pictures.value !== "Yes") { picturesBefore = pictures.value; pictures.value = "Yes"; changed(); }
+  }
+
+  function picturesCleared() {
+    if (picturesBefore === null) return;
+    const before = picturesBefore;
+    picturesBefore = null;
+    const pictures = form.elements.namedItem("Pictures Attached");
+    if (pictures.value !== "Yes") return; // changed by hand since
+    for (const r of pictures) r.checked = r.value === before; // "" unticks both
+    changed();
   }
 
   // Once the PDF has been handed out, remember the issuer and move on to the
@@ -698,7 +715,7 @@ const Citation = (() => {
     $("#cg-open-link").addEventListener("click", pdfUsed);
     packet = Packet.controls({
       prefix: "cg", status: $("#cg-pdf-status"), idle: () => schedulePdf.idle(), current: packetDoc,
-      onAdded: pdfUsed, onPhotos: picturesAdded, next: "Tap New citation for the next one.",
+      onAdded: pdfUsed, onPhotos: picturesAdded, onPhotosCleared: picturesCleared, next: "Tap New citation for the next one.",
     });
     $("#cg-new-btn").addEventListener("click", () => {
       const message = packet.inPacket

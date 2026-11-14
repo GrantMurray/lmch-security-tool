@@ -4,7 +4,7 @@
 const ShiftReport = (() => {
   // Private files live inside the encrypted bundle (see src/vault.js).
   const TEMPLATE_PATH = "assets/forms/shift_report_fillable.pdf";
-  const STORE = { draft: "sr.draft" };
+  const STORE = { draft: "sr.draft", counts: "sr.counts" };
 
   const form = $("#report");
   const field = (name) => form.elements.namedItem(name);
@@ -23,9 +23,13 @@ const ShiftReport = (() => {
   function newReport() {
     form.reset();
     store.del(STORE.draft);
+    shownCounts = {};
+    store.del(STORE.counts);
     applyDefaults();
     updateJournalHint();
-    schedulePdf();
+    // Fill the totals in again from what's still in the packet.
+    if (syncTotals()) changed();
+    else schedulePdf();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -79,7 +83,10 @@ const ShiftReport = (() => {
   let packetItems = [];
   let packetFiles = [];
   let zipUrl = null;
-  const shownCounts = {}; // totals last filled in from the packet, by field
+  // Totals last filled in from the packet, by field. Kept with the draft so
+  // that after a reload an auto-filled total still follows the packet.
+  let shownCounts = {};
+  try { shownCounts = JSON.parse(store.get(STORE.counts) || "{}") || {}; } catch { /* start over */ }
 
   const packetDocs = () => packetItems.filter((i) => !Packet.isPhoto(i));
   const packetCitations = () => packetDocs().filter((i) => i.type !== "incident");
@@ -166,6 +173,7 @@ const ShiftReport = (() => {
     const shown = shownCounts[totalName];
     const auto = !total.value.trim() || total.value === String(shown ?? n);
     shownCounts[totalName] = n;
+    store.set(STORE.counts, JSON.stringify(shownCounts));
     if (!auto || total.value === (n ? String(n) : "")) return false;
     total.value = n ? String(n) : "";
     if (n) field(boxName).checked = true;
