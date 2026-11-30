@@ -64,22 +64,18 @@ body {
 
 /* viewport-fit=cover (index.html) lets the page run under the iPad/iPhone
    status bar and around the notch; the safe-area insets keep content clear
-   of them. */
+   of them. iOS 26+ also draws a glassy blur/fade a little below the status
+   bar, which a page can't turn off, so the header starts lower (36px rather
+   than 12px) to keep the title clear of it. The header scrolls away as usual. */
 .topbar {
   display: flex; align-items: center; gap: 12px;
-  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+  padding: calc(36px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
     12px calc(16px + env(safe-area-inset-left));
   background: var(--card); border-bottom: 1px solid var(--line);
-  /* Pinned to the top. iOS 26+ (Liquid Glass) draws a glassy blur/fade along
-     the top edge of the page, over whatever is there — here, the title. A page
-     can't turn that off, but Safari skips it when a sticky or fixed bar sits
-     at the top edge and extends that bar's color under the status bar instead.
-     z-index keeps it above the sticky action bars and their fade; the
-     full-screen map (z-index 50) stays on top. */
-  position: sticky; top: 0; z-index: 10;
+  /* z-index keeps the header above the sticky action bars and their fade;
+     the full-screen map (z-index 50) stays on top. */
+  position: relative; z-index: 10;
 }
-/* Fields scrolled into view (e.g. on focus) stop below the pinned header. */
-html { scroll-padding-top: calc(100px + env(safe-area-inset-top)); }
 #tools, .lock { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .topbar-logo { width: 56px; height: auto; padding: 2px; border-radius: 8px; background: var(--paper); }
 .topbar h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.02em; }
