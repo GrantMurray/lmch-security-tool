@@ -249,6 +249,7 @@ select { appearance: auto; min-height: 42px; }
 .hint.ok { color: var(--ok); }
 .hint.warn { color: var(--warn); }
 .center { text-align: center; }
+#app-version { margin: 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
 
 /* ---- Citation: map ------------------------------------------------ */
 .map-pages { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
