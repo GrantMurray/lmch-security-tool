@@ -36,6 +36,7 @@ function showTool(name) {
   document.title = `${TOOLS[name].title} · Security Tool`;
   store.set(APP_STORE.tool, name);
   if (toolFromHash() !== name) history.replaceState(null, "", `#${name}`);
+  showEditButton();
   window.scrollTo(0, scrollPos[name] || 0);
 }
 
@@ -47,6 +48,20 @@ function setUpToolPicker() {
   showTool(toolFromHash() || store.get(APP_STORE.tool) || DEFAULT_TOOL);
 }
 
+// Edit (crossing out round checkpoints) is only for the shift report.
+function showEditButton() {
+  const btn = $("#edit-btn");
+  btn.hidden = !started || currentTool !== "shift-report";
+  if (btn.hidden && ShiftReport.isEditing()) setEditing(false);
+}
+
+function setEditing(on) {
+  ShiftReport.setEditing(on);
+  const btn = $("#edit-btn");
+  btn.textContent = on ? "Done" : "Edit";
+  btn.setAttribute("aria-pressed", String(on));
+}
+
 // ---- Access code ---------------------------------------------------------
 
 function showLock(message = "") {
@@ -54,6 +69,7 @@ function showLock(message = "") {
   $("#tool-pick").hidden = true;
   $("#app-title").hidden = false;
   $("#lock-btn").hidden = true;
+  $("#edit-btn").hidden = true;
   $("#lock").hidden = false;
   $("#lock-error").textContent = message;
   $("#lock-code").focus();
@@ -175,6 +191,7 @@ function start() {
   if (started) return;
   started = true;
   for (const tool of Object.values(TOOLS)) tool.module.start();
+  showEditButton();
 }
 
 async function init() {
@@ -191,6 +208,7 @@ async function init() {
   });
   $("#lock-form").addEventListener("submit", onUnlockSubmit);
   $("#lock-btn").addEventListener("click", lockApp);
+  $("#edit-btn").addEventListener("click", () => setEditing(!ShiftReport.isEditing()));
   setUpOffline().then(showVersion);
   showVersion();
   if (!Vault.isSupported()) {
