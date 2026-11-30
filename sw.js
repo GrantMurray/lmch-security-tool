@@ -6,15 +6,17 @@
 // connection, a fresh copy of the whole app shell is fetched in the
 // background and swapped in only once every file has arrived, so a launch
 // never mixes files from two versions (e.g. a new bundle with old code).
-// Bump VERSION to force every device to re-download everything.
-const VERSION = "v7";
-const CACHE = `security-tool-${VERSION}`;
+// The version lives in src/version.js (also shown on the page); bumping it
+// forces every device to re-download everything.
+importScripts("src/version.js");
+const CACHE = `security-tool-${APP_VERSION}`;
 
 const SHELL = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "src/app.js",
+  "src/version.js",
   "src/common.js",
   "src/packet.js",
   "src/citation.js",

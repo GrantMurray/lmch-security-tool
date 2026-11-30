@@ -139,6 +139,29 @@ async function setUpOffline() {
   }
 }
 
+// ---- Version ---------------------------------------------------------------
+// The version number, plus when the newest file this device is running was
+// published. The date comes from the files the service worker cached, so it
+// moves with any change, even one that didn't bump APP_VERSION.
+
+async function showVersion() {
+  const el = $("#app-version");
+  el.textContent = `Version ${APP_VERSION}`;
+  try {
+    const cache = await caches.open(`security-tool-${APP_VERSION}`);
+    let newest = 0;
+    for (const req of await cache.keys()) {
+      const res = await cache.match(req);
+      const t = Date.parse(res?.headers.get("Last-Modified") || "");
+      if (t > newest) newest = t;
+    }
+    if (!newest) return;
+    const when = new Date(newest).toLocaleString(undefined,
+      { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    el.textContent = `Version ${APP_VERSION} · updated ${when}`;
+  } catch { /* no cache yet: the number alone */ }
+}
+
 // ---- Startup ---------------------------------------------------------------
 
 let started = false;
@@ -168,7 +191,8 @@ async function init() {
   });
   $("#lock-form").addEventListener("submit", onUnlockSubmit);
   $("#lock-btn").addEventListener("click", lockApp);
-  setUpOffline();
+  setUpOffline().then(showVersion);
+  showVersion();
   if (!Vault.isSupported()) {
     showLock("This browser can't unlock the app. Open it over HTTPS.");
     $("#lock-submit").disabled = true;
