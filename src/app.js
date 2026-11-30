@@ -102,6 +102,10 @@ function showThemeButton() {
   const btn = $("#theme-btn");
   btn.innerHTML = dark ? SUN : MOON;
   btn.title = btn.ariaLabel = dark ? "Switch to light mode" : "Switch to dark mode";
+  // iOS tints the status bar area (and a fade below it) with theme-color;
+  // match the header so the fade doesn't show over the title.
+  const color = dark ? "#1a2026" : "#ffffff";
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = color;
 }
 
 function setUpThemeSwitch() {
