@@ -25,6 +25,8 @@ const ShiftReport = (() => {
     store.del(STORE.draft);
     shownCounts = {};
     store.del(STORE.counts);
+    // Drop the last report's "Submitted N files." message.
+    $("#packet-status").textContent = "";
     applyDefaults();
     updateJournalHint();
     // Fill the totals in again from what's still in the packet.

@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Security Tool</title>
-  <meta name="theme-color" content="#1f2a36">
+  <!-- Matches the header (--card), so the tint iOS draws under the status bar
+       blends in; src/app.js keeps it in step with the light/dark switch. -->
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a2026" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png?v=1">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=1">
@@ -15,7 +18,14 @@
   <link rel="stylesheet" href="src/style.css">
   <script>
     // Apply a saved light/dark choice before the page paints.
-    try { const t = localStorage.getItem("st.theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+    try {
+      const t = localStorage.getItem("st.theme");
+      if (t) {
+        document.documentElement.dataset.theme = t;
+        const color = t === "dark" ? "#1a2026" : "#ffffff";
+        for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = color;
+      }
+    } catch {}
   </script>
 </head>
 <body>
