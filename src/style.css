@@ -228,9 +228,11 @@ select { appearance: auto; min-height: 42px; }
 /* Check point name, then "1: [time] 2: [time]" right after it; the name gets
    its own line when the column is too narrow for all three. */
 .round { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 2px 0; }
-.round-name { flex-basis: 100%; padding-top: 6px; }
+/* The right margin (not a full-width box) pushes the times onto the next
+   line, so the name's tap target in Edit is only as wide as the name. */
+.round-name { margin-right: 100%; padding-top: 6px; white-space: nowrap; }
 @container (min-width: 420px) {
-  .round-name { flex-basis: auto; padding-top: 0; }
+  .round-name { margin-right: 0; padding-top: 0; }
 }
 .t > span:first-child { color: var(--muted); }
 
