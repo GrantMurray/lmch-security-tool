@@ -70,11 +70,16 @@ body {
   padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
     12px calc(16px + env(safe-area-inset-left));
   background: var(--card); border-bottom: 1px solid var(--line);
-  /* Keep the header above the sticky action bars and their fade: they're
-     positioned, so without this they paint over it (seen on iPad when the
-     keyboard shrinks the screen). The full-screen map (z-index 50) stays on top. */
-  position: relative; z-index: 10;
+  /* Pinned to the top. iOS 26+ (Liquid Glass) draws a glassy blur/fade along
+     the top edge of the page, over whatever is there — here, the title. A page
+     can't turn that off, but Safari skips it when a sticky or fixed bar sits
+     at the top edge and extends that bar's color under the status bar instead.
+     z-index keeps it above the sticky action bars and their fade; the
+     full-screen map (z-index 50) stays on top. */
+  position: sticky; top: 0; z-index: 10;
 }
+/* Fields scrolled into view (e.g. on focus) stop below the pinned header. */
+html { scroll-padding-top: calc(100px + env(safe-area-inset-top)); }
 #tools, .lock { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .topbar-logo { width: 56px; height: auto; padding: 2px; border-radius: 8px; background: var(--paper); }
 .topbar h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.02em; }
