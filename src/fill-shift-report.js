@@ -8,7 +8,8 @@
 // then the form is removed: the result is flat, answers printed on the page.
 //
 // `values` maps the names below to strings (text), booleans (checkboxes) or
-// "Yes"/"No" (the yes/no pairs). "Employee Signature Drawing" is a PNG (data
+// "Yes"/"No" (the yes/no pairs). "Crossed Out" lists round times (names
+// from ROUNDS) that aren't being checked: they're struck through instead. "Employee Signature Drawing" is a PNG (data
 // URL or bytes) of a drawn signature, stamped on the signature line.
 (function (root) {
   // name -> [field, widget index, optional vertical nudge in points]
@@ -43,6 +44,25 @@
     "Citations Total": ["Total", 1],
     "Other Text": ["undefined", 0],
   };
+
+  // Round checkpoints as printed on the form: the name, then each time with
+  // the label printed just before its blank. Used to strike out crossed-out
+  // times; the label widths are measured in Helvetica at LABEL_SIZE, an
+  // estimate of the form's own type.
+  const ROUNDS = [
+    ["Front Gate:", ["A1 Front Gate 1", "1:"], ["A1 Front Gate 2", "2:"]],
+    ["KK5:", ["A1 KK5 1", "1:"], ["A1 KK5 2", "2:"]],
+    ["Office:", ["A1 Office 1", "1:"], ["A1 Office 2", "2:"]],
+    ["Maintenance:", ["A2 Maintenance 1", "1:"], ["A2 Maintenance 2", "2:"]],
+    ["KK2:", ["A2 KK2 1", "1:"], ["A2 KK2 2", "2:"]],
+    ["Pool: Round:", ["A2 Pool 1", "1:"], ["A2 Pool 2", "2:"]],
+    ["Laundry:", ["A2 Laundry Pool", "Pool:"], ["A2 Laundry Block 21", "Block 21:"]],
+    ["KK10:", ["A3 KK10 1", "1:"], ["A3 KK10 2", "2:"]],
+    ["Meditation Point:", ["A3 Meditation Point 1", "1:"], ["A3 Meditation Point 2", "2:"]],
+    ["Waterfront:", ["A4 Waterfront 1", "1:"], ["A4 Waterfront 2", "2:"]],
+  ];
+  const LABEL_SIZE = 10;
+  const LABEL_GAP = 3; // points between a label and what follows it
 
   // name -> [field, widget index, optional horizontal nudge in points]
   const CHECKS = {
@@ -114,6 +134,33 @@
       x: rect.x + (rect.width - w) / 2 + dx, y: rect.y + rect.height * 0.12,
       size, font: ctx.dingbats, color: ctx.ink,
     });
+  }
+
+  // A line through a blank and the label before it, at mid-letter height.
+  function drawStrike(ctx, page, x0, x1, rect) {
+    const y = rect.y + 3 + LABEL_SIZE * 0.32;
+    page.drawLine({ start: { x: x0, y }, end: { x: x1, y }, thickness: 1.2, color: ctx.ink });
+  }
+
+  function drawCrossedOut(ctx, crossed) {
+    const width = (text) => ctx.font.widthOfTextAtSize(text, LABEL_SIZE);
+    for (const [name, ...slots] of ROUNDS) {
+      const on = slots.filter(([key]) => crossed.has(key));
+      if (!on.length) continue;
+      const at = (key) => widget(ctx.pdf, ctx.form, TEXT[key]);
+      if (on.length === slots.length) {
+        // The whole line: from the checkpoint's name to the end of its last blank.
+        const first = at(slots[0][0]);
+        const last = at(slots.at(-1)[0]);
+        const x0 = first.rect.x - width(slots[0][1]) - width(name) - 2 * LABEL_GAP;
+        drawStrike(ctx, first.page, x0, last.rect.x + last.rect.width, first.rect);
+      } else {
+        for (const [key, label] of on) {
+          const { page, rect } = at(key);
+          drawStrike(ctx, page, rect.x - width(label) - LABEL_GAP, rect.x + rect.width, rect);
+        }
+      }
+    }
   }
 
   // Splits text into lines for the given line widths (the last width repeats).
@@ -191,7 +238,10 @@
       ink: PDFLib.rgb(...INK),
     };
 
+    const crossed = new Set(values["Crossed Out"] || []);
+    drawCrossedOut(ctx, crossed);
     for (const [key, at] of Object.entries(TEXT)) {
+      if (crossed.has(key)) continue;
       const text = String(values[key] || "").replace(/\s+/g, " ").trim();
       if (!text) continue;
       const slot = widget(pdf, ctx.form, at);

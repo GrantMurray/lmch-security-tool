@@ -4,7 +4,7 @@
 const ShiftReport = (() => {
   // Private files live inside the encrypted bundle (see src/vault.js).
   const TEMPLATE_PATH = "assets/forms/shift_report_fillable.pdf";
-  const STORE = { draft: "sr.draft", counts: "sr.counts" };
+  const STORE = { draft: "sr.draft", counts: "sr.counts", crossed: "sr.crossed" };
 
   const form = $("#report");
   const field = (name) => form.elements.namedItem(name);
@@ -35,6 +35,58 @@ const ShiftReport = (() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // ---- Crossed-out checkpoints --------------------------------------------
+  // Edit (in the header) lets staff cross out round checkpoints that aren't
+  // being checked, e.g. KK5, or just Laundry Pool. Crossed-out times can't be
+  // filled in and are struck through on the PDF. They're kept on the device
+  // and carry over to new reports until brought back.
+
+  let crossed = new Set();
+  try { crossed = new Set(JSON.parse(store.get(STORE.crossed) || "[]")); } catch { /* none */ }
+  let editing = false;
+
+  const roundInputs = (root = form) => [...root.querySelectorAll(".round input[type=time]")];
+
+  function showCrossed() {
+    for (const round of form.querySelectorAll(".round")) {
+      const inputs = roundInputs(round);
+      for (const input of inputs) {
+        const on = crossed.has(input.name);
+        input.disabled = on;
+        input.closest(".t").classList.toggle("crossed", on);
+      }
+      round.classList.toggle("all-crossed", inputs.every((i) => crossed.has(i.name)));
+    }
+  }
+
+  function toggleCrossed(names) {
+    const on = !names.every((n) => crossed.has(n)); // cross all unless all already are
+    for (const n of names) on ? crossed.add(n) : crossed.delete(n);
+    store.set(STORE.crossed, JSON.stringify([...crossed]));
+    showCrossed();
+    schedulePdf();
+  }
+
+  // While editing, a tap on a checkpoint name crosses out its whole line; a
+  // tap on one of its times crosses out just that time.
+  function onEditTap(e) {
+    if (!editing) return;
+    const round = e.target.closest(".round");
+    if (!round) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const slot = e.target.closest(".t");
+    toggleCrossed(slot ? [slot.querySelector("input").name] : roundInputs(round).map((i) => i.name));
+  }
+
+  function setEditing(on) {
+    editing = on;
+    form.classList.toggle("editing", on);
+    $("#sr-edit-hint").hidden = !on;
+    if (on) $("#sr-edit-hint").scrollIntoView({ behavior: "smooth", block: "start" });
+    return on;
+  }
+
   // The journal has 18 ruled lines of about 105 characters at normal size;
   // longer entries print smaller to fit. This is an estimate for the hint.
   const JOURNAL_LINES = 18;
@@ -63,6 +115,7 @@ const ShiftReport = (() => {
   const schedulePdf = livePdf(form, $("#packet-status"), async () => {
     templateBytes ||= Vault.bytes(TEMPLATE_PATH);
     const values = collectValues(form);
+    values["Crossed Out"] = [...crossed];
     const bytes = await window.fillShiftReport(PDFLib, templateBytes, values);
 
     // shift-report-month-day-year.pdf, e.g. shift-report-10-26-2026.pdf
@@ -265,6 +318,8 @@ const ShiftReport = (() => {
     }
     field("Journal").addEventListener("input", updateJournalHint);
 
+    form.addEventListener("click", onEditTap, true);
+    showCrossed();
     form.addEventListener("input", changed);
     form.addEventListener("change", changed);
     form.addEventListener("submit", (e) => e.preventDefault());
@@ -289,5 +344,5 @@ const ShiftReport = (() => {
     }
   }
 
-  return { init, start };
+  return { init, start, setEditing, isEditing: () => editing };
 })();

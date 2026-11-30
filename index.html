@@ -42,6 +42,7 @@
       <p>Lake Merwin Campers Hideaway</p>
     </div>
     <button type="button" id="theme-btn" class="theme-btn"></button>
+    <button type="button" id="edit-btn" class="lock-btn" aria-pressed="false" hidden>Edit</button>
     <button type="button" id="lock-btn" class="lock-btn" hidden>Lock</button>
   </header>
 
@@ -385,6 +386,7 @@
       <div class="actions">
         <button type="button" id="sr-new-btn" class="secondary">New report</button>
       </div>
+      <p id="sr-edit-hint" class="card hint edit-hint" hidden>Editing: tap a checkpoint name to cross out the whole line, or tap one time (like Laundry Pool or Block 21) to cross out just that one. Tap again to bring it back. Crossed-out checkpoints stay crossed out on new reports until you bring them back. Tap Done when finished.</p>
       <!-- Page 1, laid out like the paper form -->
       <section class="sheet">
         <header class="doc-head">
@@ -415,7 +417,7 @@
           <input name="Vehicle Defects">
         </label>
 
-        <h2 class="sec">Security Rounds Checklist</h2>
+        <h2 class="sec" id="rounds-title">Security Rounds Checklist</h2>
         <div class="zones">
           <section class="area" aria-labelledby="area1">
             <h3 id="area1">Patrol Area 1 <span class="sites">(Upper 4, 8, 7, 5, 9)</span></h3>

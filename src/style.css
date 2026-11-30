@@ -228,11 +228,30 @@ select { appearance: auto; min-height: 42px; }
 /* Check point name, then "1: [time] 2: [time]" right after it; the name gets
    its own line when the column is too narrow for all three. */
 .round { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding: 2px 0; }
-.round-name { flex-basis: 100%; padding-top: 6px; }
+/* The right margin (not a full-width box) pushes the times onto the next
+   line, so the name's tap target in Edit is only as wide as the name. */
+.round-name { margin-right: 100%; padding-top: 6px; white-space: nowrap; }
 @container (min-width: 420px) {
-  .round-name { flex-basis: auto; padding-top: 0; }
+  .round-name { margin-right: 0; padding-top: 0; }
 }
 .t > span:first-child { color: var(--muted); }
+
+/* Crossed-out checkpoints (Edit in the header): struck through here and on the PDF. */
+.round input:disabled { pointer-events: none; } /* taps reach the label, for Edit */
+.round .t.crossed > span, .round.all-crossed .round-name {
+  text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted);
+}
+.round .t.crossed input {
+  opacity: 0.55;
+  background: linear-gradient(transparent calc(50% - 1px), var(--ink) calc(50% - 1px),
+    var(--ink) calc(50% + 1px), transparent calc(50% + 1px)), var(--field);
+}
+.editing .round input { pointer-events: none; }
+.editing .round-name, .editing .round .t {
+  cursor: pointer; outline: 1px dashed var(--accent); outline-offset: 1px; border-radius: 4px;
+}
+.edit-hint { border-color: var(--accent); color: var(--ink); }
+#edit-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .sheet input[type=time] { width: 6.5rem; padding-inline: 2px; }
 /* Chrome's clock icon crowds the time; typing covers it. */
 .sheet input[type=time]::-webkit-calendar-picker-indicator { display: none; }
