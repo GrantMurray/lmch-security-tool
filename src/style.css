@@ -138,6 +138,14 @@ input:not([type=checkbox]):not([type=radio]), textarea, select {
 input:focus, textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 textarea { resize: vertical; }
 select { appearance: auto; min-height: 42px; }
+/* iOS Safari gives date/time boxes a built-in minimum width and ignores
+   width: 100%, so in a narrow column (e.g. "Date reported" on the incident
+   report) they ran off the card. Without the native look they size like the
+   other boxes; min-height keeps an empty one from collapsing. */
+.field input[type=date], .field input[type=time] {
+  -webkit-appearance: none; appearance: none; min-width: 0; min-height: 42px; display: block;
+}
+.field input::-webkit-date-and-time-value { text-align: left; }
 
 /* ---- Citation: cards ---------------------------------------------- */
 .grid { display: grid; gap: 0 12px; }
