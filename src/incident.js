@@ -36,6 +36,7 @@ const Incident = (() => {
   }
 
   function newReport() {
+    packet?.discard();
     form.reset();
     store.del(STORE.draft);
     newId();
@@ -156,7 +157,7 @@ const Incident = (() => {
     $("#ir-new-btn").addEventListener("click", () => {
       const message = packet.inPacket
         ? "Clear this incident report and start a new one?"
-        : "This incident report isn't in the shift report. Clear it and start a new one anyway?";
+        : "This incident report isn't in the shift report. Clear it (and any photos added for it) and start a new one anyway?";
       if (confirm(message)) newReport();
     });
   }

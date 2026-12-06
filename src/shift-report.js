@@ -20,7 +20,16 @@ const ShiftReport = (() => {
     schedulePdf();
   }
 
+  // The photos listed with the report: shift photos, and photos of documents
+  // that aren't in the packet. (Photos of documents in it go with them.)
+  function loosePhotos() {
+    const ids = new Set(packetDocs().map((d) => d.id));
+    return packetPhotos().filter((p) => !p.doc || !ids.has(p.doc));
+  }
+
   function newReport() {
+    const photos = loosePhotos();
+    if (photos.length) Packet.removeMany(photos.map((p) => p.id)).catch(console.error);
     form.reset();
     store.del(STORE.draft);
     shownCounts = {};
@@ -216,9 +225,7 @@ const ShiftReport = (() => {
       li.append(text, remove);
       list.append(li);
     }
-    // Shift photos, and photos of documents that aren't in the packet.
-    const ids = new Set(docs.map((d) => d.id));
-    Packet.renderThumbs($("#packet-photos"), photos.filter((p) => !p.doc || !ids.has(p.doc)));
+    Packet.renderThumbs($("#packet-photos"), loosePhotos());
   }
 
   // The citations and incident reports totals follow the packet until
@@ -329,7 +336,9 @@ const ShiftReport = (() => {
     for (const type of ["input", "change"]) $("#sr-photo-input").addEventListener(type, (e) => e.stopPropagation());
     $("#sr-photo-input").addEventListener("change", addShiftPhotos);
     $("#sr-new-btn").addEventListener("click", () => {
-      if (confirm("Clear this report and start a new one?")) newReport();
+      const n = loosePhotos().length;
+      const also = n ? ` and its ${plural(n, "photo")}` : "";
+      if (confirm(`Clear this report${also} and start a new one?`)) newReport();
     });
   }
 
