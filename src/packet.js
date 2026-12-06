@@ -220,6 +220,20 @@ const Packet = (() => {
 
     return {
       edited() { inPacket = false; },
+      // Starting a new document: photos taken for this one go too, unless the
+      // document is in the packet (then they stay and print with it).
+      async discard() {
+        try {
+          const items = await list();
+          if (id !== null && !items.some((i) => i.id === id)) {
+            const own = items.filter((p) => isPhoto(p) && p.doc === id).map((p) => p.id);
+            if (own.length) await removeMany(own);
+          }
+        } catch (err) { console.error(err); }
+        photosFor = null; // fresh hint, and no "photos removed" callback
+        photoCount = 0;
+        await show();
+      },
       async built(newId) {
         // After a reload, a document already in the packet counts as added.
         if (id === null) inPacket = await has(newId).catch(() => false);

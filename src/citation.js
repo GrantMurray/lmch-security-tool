@@ -520,6 +520,7 @@ const Citation = (() => {
   }
 
   function newCitation() {
+    packet?.discard();
     form.reset();
     picked = null;
     autoVehicleLocation = "";
@@ -720,7 +721,7 @@ const Citation = (() => {
     $("#cg-new-btn").addEventListener("click", () => {
       const message = packet.inPacket
         ? "Clear this citation and start a new one?"
-        : "This citation isn't in the shift report. Clear it and start a new one anyway?";
+        : "This citation isn't in the shift report. Clear it (and any photos added for it) and start a new one anyway?";
       if (confirm(message)) newCitation();
     });
   }
